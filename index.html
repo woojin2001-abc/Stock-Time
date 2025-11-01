@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stock Time</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <h1>Stock Time</h1>
+      <p class="subtitle">주식 관련 일정과 할 일을 관리하세요</p>
+      <div class="theme-switcher" aria-label="화면 밝기 모드">
+        <select id="theme-mode" aria-label="테마 모드 선택">
+          <option value="dark" selected>DARK</option>
+          <option value="light">WHITE</option>
+          <option value="custom">CUSTOM</option>
+        </select>
+        <button id="theme-custom-btn" class="btn" title="커스텀 색상" aria-haspopup="dialog">🎨</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="card" aria-labelledby="indices-summary-heading">
+        <h2 id="indices-summary-heading">지수 요약 (일간 변동)</h2>
+        <div id="indices-tape" class="indices-tape" aria-label="Major indices daily up/down"></div>
+      </section>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="tab-charts">차트</button>
+        <button class="tab-btn" data-tab="tab-calendar">마켓 캘린더</button>
+        <button class="tab-btn" data-tab="tab-news">뉴스</button>
+        <button class="tab-btn" data-tab="tab-alerts">알림</button>
+      </div>
+
+      <div id="tab-charts" class="tab-panel active">
+        <div class="grid-2">
+          <div>
+            <section class="card" aria-labelledby="stocks-charts-heading">
+              <h2 id="stocks-charts-heading">개별 주식 차트</h2>
+              <div class="form-grid" style="grid-template-columns: 1fr auto;">
+                <div class="form-row">
+                  <label for="stock-search">종목 검색</label>
+                  <div style="display:flex; gap:8px;">
+                    <input id="stock-search" type="text" placeholder="예: NVDA" />
+                    <button id="stock-search-btn" class="btn">보기</button>
+                  </div>
+                </div>
+              </div>
+              <div id="search-history" class="chips-row" aria-label="검색 기록"></div>
+              <div id="tv-chart-stocks" class="chart-container" aria-label="TradingView stocks chart"></div>
+            </section>
+
+            <section class="card" aria-labelledby="portfolio-heading">
+              <h2 id="portfolio-heading">내 포트폴리오</h2>
+              <div class="form-grid" style="grid-template-columns: 1.2fr 1fr 1fr auto;">
+                <div class="form-row">
+                  <label for="pf-symbol">종목</label>
+                  <input id="pf-symbol" type="text" placeholder="예: NVDA" />
+                </div>
+                <div class="form-row">
+                  <label for="pf-shares">수량</label>
+                  <input id="pf-shares" type="number" min="0" step="1" placeholder="예: 10" />
+                </div>
+                <div class="form-row">
+                  <label for="pf-avg">매수가</label>
+                  <input id="pf-avg" type="number" min="0" step="0.01" placeholder="예: 100.00" />
+                </div>
+                <div class="form-row" style="align-self:end;">
+                  <button id="pf-add" class="btn primary">추가</button>
+                </div>
+              </div>
+
+              <div style="overflow:auto;">
+                <table id="portfolio-table" style="width:100%; border-collapse:collapse;">
+                  <thead>
+                    <tr>
+                      <th style="text-align:left; padding:8px; border-bottom:1px solid var(--border);">종목</th>
+                      <th style="text-align:right; padding:8px; border-bottom:1px solid var(--border);">수량</th>
+                      <th style="text-align:right; padding:8px; border-bottom:1px solid var(--border);">매수가</th>
+                      <th style="text-align:right; padding:8px; border-bottom:1px solid var(--border);">현재가</th>
+                      <th style="text-align:right; padding:8px; border-bottom:1px solid var(--border);">수익률</th>
+                      <th style="text-align:right; padding:8px; border-bottom:1px solid var(--border);">손익</th>
+                      <th style="text-align:center; padding:8px; border-bottom:1px solid var(--border);">관리</th>
+                    </tr>
+                  </thead>
+                  <tbody id="portfolio-body"></tbody>
+                  <tfoot>
+                    <tr>
+                      <td style="padding:8px; border-top:1px solid var(--border);">합계</td>
+                      <td style="text-align:right; padding:8px; border-top:1px solid var(--border);" id="pf-total-shares">0</td>
+                      <td style="text-align:right; padding:8px; border-top:1px solid var(--border);">-</td>
+                      <td style="text-align:right; padding:8px; border-top:1px solid var(--border);">-</td>
+                      <td style="text-align:right; padding:8px; border-top:1px solid var(--border);" id="pf-total-return">-</td>
+                      <td style="text-align:right; padding:8px; border-top:1px solid var(--border);" id="pf-total-pl">$0.00</td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </section>
+          </div>
+          <div>
+            <section id="right-stocks-card" class="card" aria-labelledby="right-stocks-heading">
+              <h2 id="right-stocks-heading">주식 보기</h2>
+              <div class="mini-tabs" role="tablist" aria-label="최근/기본 전환">
+                <button class="mini-tab-btn active" data-mini-tab="recent" role="tab" aria-selected="true">최근 검색</button>
+                <button class="mini-tab-btn" data-mini-tab="default" role="tab" aria-selected="false">기본</button>
+              </div>
+              <div id="right-stocks-body" class="right-stocks-body">
+                <ul id="recent-searches-list" class="stock-list mini-tab-panel active" aria-live="polite"></ul>
+                <ul id="default-stocks-list" class="stock-list mini-tab-panel" aria-live="polite" hidden></ul>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-calendar" class="tab-panel">
+        <section class="card" aria-labelledby="market-links-heading">
+          <h2 id="market-links-heading">마켓 캘린더/링크</h2>
+          <ul class="links-list">
+            <li class="links-item">
+              <div class="links-title">트럼프 대통령</div>
+              <div class="links-desc">정책/발언 트래킹 (X)</div>
+              <div class="links-row">
+                <a class="link-chip" href="https://x.com/realDonaldTrump" target="_blank" rel="noopener noreferrer">트럼프 대통령 X</a>
+              </div>
+            </li>
+            <li class="links-item">
+              <div class="links-title">FOMC 성명/연설/회의록</div>
+              <div class="links-desc">금리·유동성 전망을 좌우, 밸류에이션과 섹터 로테이션에 영향</div>
+              <div class="links-row">
+                <a class="link-chip" href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener noreferrer">FOMC Calendar</a>
+                <a class="link-chip" href="https://www.federalreserve.gov/newsevents/speeches.htm" target="_blank" rel="noopener noreferrer">Fed Speeches</a>
+                <a class="link-chip" href="https://www.federalreserve.gov/monetarypolicy/fomc_historical.htm" target="_blank" rel="noopener noreferrer">FOMC Minutes</a>
+              </div>
+            </li>
+            <li class="links-item">
+              <div class="links-title">CPI (소비자물가지수)</div>
+              <div class="links-desc">인플레이션 흐름 확인, 금리 기대와 성장주/가치주 선호에 영향</div>
+              <div class="links-row">
+                <a class="link-chip" href="https://www.bls.gov/cpi/" target="_blank" rel="noopener noreferrer">BLS CPI Home</a>
+                <a class="link-chip" href="https://www.bls.gov/news.release/cpi.toc.htm" target="_blank" rel="noopener noreferrer">CPI News Release</a>
+              </div>
+            </li>
+            <li class="links-item">
+              <div class="links-title">PCE 물가</div>
+              <div class="links-desc">연준 선호 물가지표, 정책 경로 점검에 핵심</div>
+              <div class="links-row">
+                <a class="link-chip" href="https://www.bea.gov/data/personal-consumption-expenditures-price-index" target="_blank" rel="noopener noreferrer">BEA PCE</a>
+              </div>
+            </li>
+            <li class="links-item">
+              <div class="links-title">고용보고서 · 주간 실업수당</div>
+              <div class="links-desc">노동시장 강도와 임금압력 확인, 경기·금리 전망에 직접적</div>
+              <div class="links-row">
+                <a class="link-chip" href="https://www.bls.gov/bls/newsrels.htm#OEUS" target="_blank" rel="noopener noreferrer">Employment Situation</a>
+                <a class="link-chip" href="https://oui.doleta.gov/unemploy/claims.asp" target="_blank" rel="noopener noreferrer">Weekly Claims</a>
+              </div>
+            </li>
+            <li class="links-item">
+              <div class="links-title">GDP (미국)</div>
+              <div class="links-desc">성장률 확인, 사이클 민감 섹터에 영향</div>
+              <div class="links-row">
+                <a class="link-chip" href="https://www.bea.gov/news/2025/gross-domestic-product" target="_blank" rel="noopener noreferrer">BEA GDP News</a>
+              </div>
+            </li>
+            <li class="links-item">
+              <div class="links-title">ISM PMI (제조/서비스)</div>
+              <div class="links-desc">경기 확장/위축(50 기준) 신호, 수요 민감 업종 변동성 확대</div>
+              <div class="links-row">
+                <a class="link-chip" href="https://www.ismworld.org/supply-management-news-and-reports/reports/ism-report-on-business/manufacturing/" target="_blank" rel="noopener noreferrer">Manufacturing PMI</a>
+                <a class="link-chip" href="https://www.ismworld.org/supply-management-news-and-reports/reports/ism-report-on-business/services/" target="_blank" rel="noopener noreferrer">Services PMI</a>
+              </div>
+            </li>
+            <li class="links-item">
+              <div class="links-title">소매판매</div>
+              <div class="links-desc">소비 동향 확인, 리테일·경기 민감주에 영향</div>
+              <div class="links-row">
+                <a class="link-chip" href="https://www.census.gov/retail/index.html" target="_blank" rel="noopener noreferrer">Retail Sales</a>
+              </div>
+            </li>
+            <li class="links-item">
+              <div class="links-title">미시건 소비자심리지수</div>
+              <div class="links-desc">소비 심리와 인플레 기대, 금리/소비 관련 종목에 영향</div>
+              <div class="links-row">
+                <a class="link-chip" href="https://data.sca.isr.umich.edu/" target="_blank" rel="noopener noreferrer">UMich Sentiment</a>
+              </div>
+            </li>
+            <li class="links-item">
+              <div class="links-title">실적 캘린더</div>
+              <div class="links-desc">기업 실적 발표로 개별 종목 변동성 확대</div>
+              <div class="links-row">
+                <a class="link-chip" href="https://www.nasdaq.com/market-activity/earnings" target="_blank" rel="noopener noreferrer">Nasdaq Earnings</a>
+                <a class="link-chip" href="https://finance.yahoo.com/calendar/earnings" target="_blank" rel="noopener noreferrer">Yahoo Earnings</a>
+              </div>
+            </li>
+            <li class="links-item">
+              <div class="links-title">국채수익률 · 변동성(VIX)</div>
+              <div class="links-desc">할인율과 위험선호 반영, 멀티플과 주가 변동성에 직결</div>
+              <div class="links-row">
+                <a class="link-chip" href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates" target="_blank" rel="noopener noreferrer">Treasury Yields</a>
+                <a class="link-chip" href="https://www.cboe.com/tradable_products/vix/" target="_blank" rel="noopener noreferrer">CBOE VIX</a>
+              </div>
+            </li>
+            <li class="links-item">
+              <div class="links-title">금리 선물 확률</div>
+              <div class="links-desc">시장 금리 경로 기대, 정책 민감 섹터에 영향</div>
+              <div class="links-row">
+                <a class="link-chip" href="https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html" target="_blank" rel="noopener noreferrer">CME FedWatch</a>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <div id="tab-news" class="tab-panel">
+        <section class="card" aria-labelledby="news-heading">
+          <h2 id="news-heading">뉴스</h2>
+          <ul class="links-list">
+            <li class="links-item">
+              <div class="links-title">Nasdaq 공식 뉴스룸</div>
+              <div class="links-row">
+                <a class="link-chip" href="https://www.nasdaq.com/news-and-insights" target="_blank" rel="noopener noreferrer">Nasdaq Newsroom</a>
+              </div>
+            </li>
+            <li class="links-item">
+              <div class="links-title">MarketWatch</div>
+              <div class="links-row">
+                <a class="link-chip" href="https://www.marketwatch.com/" target="_blank" rel="noopener noreferrer">MarketWatch Home</a>
+              </div>
+            </li>
+            <li class="links-item">
+              <div class="links-title">The Wall Street Journal: Markets</div>
+              <div class="links-row">
+                <a class="link-chip" href="https://www.wsj.com/news/markets" target="_blank" rel="noopener noreferrer">WSJ Markets</a>
+              </div>
+            </li>
+            <li class="links-item">
+              <div class="links-title">Bloomberg Markets</div>
+              <div class="links-row">
+                <a class="link-chip" href="https://www.bloomberg.com/markets" target="_blank" rel="noopener noreferrer">Bloomberg Markets</a>
+              </div>
+            </li>
+            <li class="links-item">
+              <div class="links-title">CNBC Markets</div>
+              <div class="links-row">
+                <a class="link-chip" href="https://www.cnbc.com/markets/" target="_blank" rel="noopener noreferrer">CNBC Markets</a>
+              </div>
+            </li>
+            <li class="links-item">
+              <div class="links-title">Yahoo Finance</div>
+              <div class="links-row">
+                <a class="link-chip" href="https://finance.yahoo.com/" target="_blank" rel="noopener noreferrer">Yahoo Finance</a>
+              </div>
+            </li>
+            <li class="links-item">
+              <div class="links-title">Reuters Markets</div>
+              <div class="links-row">
+                <a class="link-chip" href="https://www.reuters.com/markets/" target="_blank" rel="noopener noreferrer">Reuters Markets</a>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <div id="tab-alerts" class="tab-panel">
+        <section class="card" aria-labelledby="create-task-heading">
+          <h2 id="create-task-heading">일정 관리</h2>
+          <form id="task-form" autocomplete="off">
+            <div class="form-row">
+              <label for="title">제목</label>
+              <input id="title" name="title" type="text" required placeholder="예: NVDA 주식 분석" />
+            </div>
+            <div class="form-row">
+              <label for="description">내용</label>
+              <textarea id="description" name="description" rows="3" placeholder="세부 내용을 적어주세요"></textarea>
+            </div>
+            <div class="form-grid">
+              <div class="form-row">
+                <label for="date">날짜</label>
+                <input id="date" name="date" type="date" required />
+              </div>
+              <div class="form-row">
+                <label for="time">알림 시간</label>
+                <input id="time" name="time" type="time" />
+              </div>
+              <div class="form-row">
+                <label for="priority">우선순위</label>
+                <select id="priority" name="priority">
+                  <option value="high">높음</option>
+                  <option value="medium" selected>보통</option>
+                  <option value="low">낮음</option>
+                </select>
+              </div>
+            </div>
+            <div class="actions">
+              <button type="submit" class="btn primary">추가</button>
+              <button type="reset" class="btn">초기화</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card" aria-labelledby="filters-heading">
+          <h2 id="filters-heading">검색/필터</h2>
+          <div class="filters" style="display:flex; gap:6px; align-items:center;">
+            <input id="filter-start" type="date" placeholder="시작일" style="width:100px; font-size:0.93em; padding:5px 7px;" />
+            <span class="tilde" style="font-weight:600; font-size:14px; margin:0 4px;">~</span>
+            <input id="filter-end" type="date" placeholder="종료일" style="width:100px; font-size:0.93em; padding:5px 7px;" />
+            <input id="filter-query" type="search" placeholder="제목/내용 검색" style="width:120px; font-size:0.93em; padding:5px 7px; margin-left:auto;" />
+            <select id="sort-by" style="font-size:0.91em; padding:4px 7px;">
+              <option value="date-asc">날짜 오름차순</option>
+              <option value="date-desc">날짜 내림차순</option>
+              <option value="priority-desc">우선순위 높음→낮음</option>
+              <option value="priority-asc">우선순위 낮음→높음</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="list-heading">
+          <h2 id="list-heading">일정 목록</h2>
+          <ul id="task-list" class="task-list" aria-live="polite"></ul>
+          <p id="empty-state" class="empty" hidden>등록된 일정이 없습니다. 상단 폼으로 추가해 보세요.</p>
+          <!--
+          <li class="task-item">
+            <div class="task-content">
+              <div class="task-title">제목</div>
+              <div class="task-desc">내용내용내용</div>
+            </div>
+            <div class="task-info">
+              <span class="task-date">2024-09-11</span>
+              <span class="task-priority chip priority-high">높음</span>
+            </div>
+            <div class="task-actions">
+              <button class="btn-task">수정</button>
+              <button class="btn-task">삭제</button>
+            </div>
+          </li>
+          -->
+        </section>
+        <div id="alarm-toast" class="toast-alarm" hidden>
+          <div class="toast-alarm-main">
+            <span class="alarm-dot" id="alarm-priority-dot"></span>
+            <span id="alarm-title"></span><br>
+            <span id="alarm-desc" class="alarm-desc"></span><br>
+            <span id="alarm-datetime" class="alarm-datetime"></span>
+          </div>
+          <button id="alarm-ok" class="btn-task" style="margin-top:8px;">확인</button>
+        </div>
+        <div id="delete-modal" class="modal" hidden>
+          <div class="modal-content">
+            <div class="modal-message">삭제하시겠습니까?</div>
+            <div class="modal-actions">
+              <button id="delete-yes" class="btn-task">예</button>
+              <button id="delete-no" class="btn-task">아니오</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <dialog id="theme-dialog" class="theme-dialog" aria-labelledby="theme-dialog-title">
+      <form method="dialog" class="theme-dialog-body">
+        <h3 id="theme-dialog-title">커스텀 테마</h3>
+        <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+          <div class="form-row">
+            <label for="color-bg">배경</label>
+            <input type="color" id="color-bg" value="#0b1220" />
+          </div>
+          <div class="form-row">
+            <label for="color-card">카드</label>
+            <input type="color" id="color-card" value="#121a2d" />
+          </div>
+          <div class="form-row">
+            <label for="color-text">텍스트</label>
+            <input type="color" id="color-text" value="#e6eef7" />
+          </div>
+          <div class="form-row">
+            <label for="color-primary">포인트</label>
+            <input type="color" id="color-primary" value="#4f8cff" />
+          </div>
+        </div>
+        <div class="theme-preview-wrap">
+          <div id="theme-preview" class="theme-preview">
+            <div class="prev-card">
+              <div class="prev-title">미리보기 카드</div>
+              <button type="button" class="btn prev-btn">버튼</button>
+            </div>
+          </div>
+        </div>
+        <div class="actions" style="justify-content:flex-end;">
+          <button value="cancel" class="btn" id="theme-cancel">취소</button>
+          <button value="default" class="btn primary" id="theme-apply">적용</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="https://s3.tradingview.com/tv.js"></script>
+    <script src="app.js"></script>
+  </body>
+  </html>
+
+
+
